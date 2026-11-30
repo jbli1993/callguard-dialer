@@ -238,7 +238,7 @@ ${Calls.TYPE} != ${Calls.BLOCKED_TYPE}
 - `CallLog` 里 `NEW=1 / TYPE=MISSED / IS_READ!=1` 是唯一数据源
 - 只统计 `BLOCK_REASON` 为空或 0 的记录：`BLOCKED_TYPE` 和任何带拦截原因的记录都不会进入未接通知
 - CallLog 查询成功但没有真未接时，不再使用 Telecom 的 fallback 计数；fallback 只在 CallLog 查询失败时使用，避免被拦截电话变成“未接”
-- 打开通话记录页时，把 `NEW=1` 的未接标记为已读并清空通知，下一次只统计之后的新未接
+- 打开或切到通话记录页时，把 `NEW=1` 的未接标记为已读并清空通知，下一次只统计之后的新未接
 - 固定 `NOTIFICATION_ID = 1002`
 - 汇总通知用固定 tag，每通未接用 `CallLog._ID` 做稳定 tag
 - group summary + 每通 child

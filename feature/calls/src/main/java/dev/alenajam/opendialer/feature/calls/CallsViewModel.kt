@@ -55,6 +55,7 @@ class CallsViewModel
     private var isCacheRunning = false
     private var callsJob: Job? = null
     private var contactsJob: Job? = null
+    private var markReadJob: Job? = null
 
     init {
         _hasRuntimePermission.value = PermissionUtils.hasRecentsPermission(app)
@@ -109,7 +110,8 @@ class CallsViewModel
      */
     fun markMissedCallsRead() {
         if (!hasRuntimePermission.value) return
-        viewModelScope.launch(Dispatchers.IO) {
+        if (markReadJob?.isActive == true) return
+        markReadJob = viewModelScope.launch(Dispatchers.IO) {
             CallsData.markMissedCallsRead(app.contentResolver)
             MissedCallNotificationState.cancelAll(app)
         }
