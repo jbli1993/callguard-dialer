@@ -28,6 +28,7 @@ import androidx.annotation.LayoutRes
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.alenajam.opendialer.core.common.CallGuardLabelClient
+import dev.alenajam.opendialer.core.common.MissedCallNotificationState
 import dev.alenajam.opendialer.core.common.ui.contactAvatarColors
 import dev.alenajam.opendialer.core.common.ui.contactAvatarColorKey
 import dev.alenajam.opendialer.feature.inCall.R
@@ -52,7 +53,7 @@ class CallNotificationManager @Inject constructor(
         private const val CHANNEL_ID_OUTGOING_CALLS = "com.callguard.dialer.notification_channel.outgoing_calls"
         internal const val CHANNEL_ID_MISSED_CALLS = "com.callguard.dialer.notification_channel.missed_calls"
         private const val NOTIFICATION_ID_CALL = 1
-        internal const val MISSED_CALL_NOTIFICATION_ID = 1002
+        internal const val MISSED_CALL_NOTIFICATION_ID = MissedCallNotificationState.NOTIFICATION_ID
         private const val INTENT_ACTION_CALL_BUTTON_CLICK_ACCEPT = "com.callguard.dialer.CALL_ACCEPT"
         private const val INTENT_ACTION_CALL_BUTTON_CLICK_DECLINE = "com.callguard.dialer.CALL_DECLINE"
         private const val ACTION_SHOW_MISSED_CALLS_NOTIFICATION =

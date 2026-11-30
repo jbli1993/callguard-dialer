@@ -8,12 +8,14 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.alenajam.opendialer.core.common.CommonUtils
 import dev.alenajam.opendialer.core.common.ContactsHelper
+import dev.alenajam.opendialer.core.common.MissedCallNotificationState
 import dev.alenajam.opendialer.core.common.PermissionUtils
 import dev.alenajam.opendialer.core.common.functional.getOrElse
 import dev.alenajam.opendialer.core.common.telecom.CallAccount
 import dev.alenajam.opendialer.core.common.telecom.CallPlacementRepository
 import dev.alenajam.opendialer.core.common.telecom.CallPlacementResult
 import dev.alenajam.opendialer.data.calls.CallOption
+import dev.alenajam.opendialer.data.calls.CallsData
 import dev.alenajam.opendialer.data.calls.CallsRepository
 import dev.alenajam.opendialer.data.calls.DialerCall
 import dev.alenajam.opendialer.data.callsCache.CacheRepository
@@ -99,6 +101,18 @@ class CallsViewModel
     fun handleRuntimePermissionGranted() {
         _hasRuntimePermission.value = true
         getCalls()
+    }
+
+    /**
+     * Opening the call log acknowledges the current missed calls. Clearing the NEW/IS_READ
+     * flags keeps the next missed-call notification from re-counting the whole history.
+     */
+    fun markMissedCallsRead() {
+        if (!hasRuntimePermission.value) return
+        viewModelScope.launch(Dispatchers.IO) {
+            CallsData.markMissedCallsRead(app.contentResolver)
+            MissedCallNotificationState.cancelAll(app)
+        }
     }
 
     fun sendMessage(number: String) =

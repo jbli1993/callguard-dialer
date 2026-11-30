@@ -22,11 +22,14 @@
 | `feature/inCall/src/main/res/values{,-zh}/strings.xml` | 修改 | 按钮 / 未接汇总 / 失败 / 来源 / 相对时间文案 |
 | `res/layout/notification_call_custom.xml` | **新增** | 折叠 / 横幅布局（48dp）：两行文字 + 48dp 红绿圆按钮 |
 | `res/layout/notification_call_custom_large.xml` | **新增** | 展开态布局（52dp 按钮 + 6dp 上下 padding），避免展开后过空 |
+| `data/calls/.../CallsData.kt` | 修改 | 新增 `markMissedCallsRead()`，打开通话记录时把未接标记已读 |
+| `feature/calls/.../CallsViewModel.kt` / `CallsScreen.kt` | 修改 | `ON_START` 标未接已读并清掉未接通知 |
+| `core/common/.../MissedCallNotificationState.kt` | **新增** | 未接通知共享 ID/tag 与取消逻辑，供 inCall 和 calls 两个模块使用 |
 | `res/drawable/ic_call_answer.xml`</br>`ic_call_decline.xml`</br>`bg_call_answer.xml`</br>`bg_call_decline.xml` | **新增** | 接听/挂断图标（挂断为电话图标转 135°）与圆形按钮背景 |
 
 没有改动：`InCallServiceImpl`、`OngoingCall`、`CallContactResolver`、任何 Hilt 绑定、任何 Gradle 配置。
 
-这些改动集中在 `feature/inCall` 和一层 manifest/资源；合并上游时可按文件重放。
+这些改动集中在 `feature/inCall`、`feature/calls`、`data/calls`、`core/common` 和一层 manifest/资源；合并上游时可按文件重放。
 
 ## 时序问题：为什么需要 ContentObserver
 
@@ -233,6 +236,9 @@ ${Calls.TYPE} != ${Calls.BLOCKED_TYPE}
 未接通知现在按 AOSP Dialer 的方式工作：
 
 - `CallLog` 里 `NEW=1 / TYPE=MISSED / IS_READ!=1` 是唯一数据源
+- 只统计 `BLOCK_REASON` 为空或 0 的记录：`BLOCKED_TYPE` 和任何带拦截原因的记录都不会进入未接通知
+- CallLog 查询成功但没有真未接时，不再使用 Telecom 的 fallback 计数；fallback 只在 CallLog 查询失败时使用，避免被拦截电话变成“未接”
+- 打开通话记录页时，把 `NEW=1` 的未接标记为已读并清空通知，下一次只统计之后的新未接
 - 固定 `NOTIFICATION_ID = 1002`
 - 汇总通知用固定 tag，每通未接用 `CallLog._ID` 做稳定 tag
 - group summary + 每通 child

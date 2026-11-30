@@ -195,6 +195,7 @@ fun CallsScreen(
 
     LifecycleEventEffect(Lifecycle.Event.ON_START) {
         viewModel.startCache()
+        viewModel.markMissedCallsRead()
     }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
         viewModel.stopCache()

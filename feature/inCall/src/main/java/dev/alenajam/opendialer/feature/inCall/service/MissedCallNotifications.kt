@@ -14,6 +14,7 @@ import android.provider.CallLog.Calls
 import android.telecom.PhoneAccount
 import android.telecom.PhoneAccountHandle
 import android.telecom.TelecomManager
+import dev.alenajam.opendialer.core.common.MissedCallNotificationState
 import dev.alenajam.opendialer.feature.inCall.R
 
 /**
@@ -26,13 +27,13 @@ import dev.alenajam.opendialer.feature.inCall.R
 object MissedCallNotifications {
 
     private const val GROUP_KEY = "com.callguard.dialer.MISSED_CALLS"
-    private const val SUMMARY_TAG = "missed-calls-summary"
-    private const val CHILD_TAG_PREFIX = "missed-call-"
+    private const val SUMMARY_TAG = MissedCallNotificationState.SUMMARY_TAG
+    private const val CHILD_TAG_PREFIX = MissedCallNotificationState.CHILD_TAG_PREFIX
 
     const val ACTION_DISMISS = "com.callguard.dialer.MISSED_CALL_DISMISS"
     const val EXTRA_CALL_ID = "com.callguard.dialer.extra.CALL_ID"
 
-    private const val NOTIFICATION_ID = CallNotificationManager.MISSED_CALL_NOTIFICATION_ID
+    private const val NOTIFICATION_ID = MissedCallNotificationState.NOTIFICATION_ID
     private const val CHANNEL_ID = CallNotificationManager.CHANNEL_ID_MISSED_CALLS
 
     private data class MissedCall(
@@ -77,11 +78,12 @@ object MissedCallNotifications {
         }
 
         if (calls.isEmpty()) {
-            // The event path can run before the call-log row is inserted. The Telecom
-            // receiver will refresh again; do not clear an existing stack from this path.
-            if (fallbackCount != null && fallbackCount > 0) {
-                postFallbackSummary(context, nm, fallbackName, fallbackNumber, fallbackCount)
-            } else if (clearIfEmpty) {
+            // A successful query with no rows means there is no genuine unread missed call.
+            // Telecom's count can still be > 0 for a blocked/rejected call, so never turn
+            // the fallback count into a missed-call summary here. If the call-log row has
+            // not been committed yet, the InCallService event path or a later refresh will
+            // pick it up.
+            if (clearIfEmpty) {
                 clear(context)
             }
             return
@@ -116,9 +118,8 @@ object MissedCallNotifications {
     /** Clear all missed notifications and mark every new missed call as read. */
     @Synchronized
     fun clear(context: Context) {
-        val nm = context.getSystemService(NotificationManager::class.java) ?: return
         markAllMissedCallsRead(context)
-        cancelAllNotifications(nm)
+        MissedCallNotificationState.cancelAll(context)
     }
 
     /** Dismiss one missed call (id < 0 means all). */
@@ -153,7 +154,8 @@ object MissedCallNotifications {
             Calls.PHONE_ACCOUNT_COMPONENT_NAME,
             Calls.PHONE_ACCOUNT_ID
         )
-        val selection = "${Calls.NEW} = 1 AND ${Calls.TYPE} = ? AND ${Calls.IS_READ} IS NOT 1"
+        val selection = "${Calls.NEW} = 1 AND ${Calls.TYPE} = ? AND ${Calls.IS_READ} IS NOT 1" +
+            " AND (${Calls.BLOCK_REASON} IS NULL OR ${Calls.BLOCK_REASON} = 0)"
         return try {
             context.contentResolver.query(
                 Calls.CONTENT_URI,
@@ -363,16 +365,6 @@ object MissedCallNotifications {
 
     private fun cancel(nm: NotificationManager, tag: String?, id: Int) {
         if (tag == null) nm.cancel(id) else nm.cancel(tag, id)
-    }
-
-    private fun cancelAllNotifications(nm: NotificationManager) {
-        nm.cancel(SUMMARY_TAG, NOTIFICATION_ID)
-        nm.activeNotifications
-            .filter {
-                it.notification.category == Notification.CATEGORY_MISSED_CALL ||
-                    it.tag?.startsWith(CHILD_TAG_PREFIX) == true
-            }
-            .forEach { cancel(nm, it.tag, it.id) }
     }
 
     private fun cancelLegacyNotifications(nm: NotificationManager) {

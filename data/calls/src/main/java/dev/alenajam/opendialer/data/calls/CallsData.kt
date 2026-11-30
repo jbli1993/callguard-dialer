@@ -2,6 +2,7 @@ package dev.alenajam.opendialer.data.calls
 
 import android.Manifest
 import android.content.ContentResolver
+import android.content.ContentValues
 import android.content.Context
 import android.content.pm.PackageManager
 import android.database.Cursor
@@ -133,5 +134,27 @@ object CallsData {
             "${Calls._ID} = ?",
             arrayOf(id.toString())
         )
+    }
+
+    /**
+     * Mark new missed calls as read. Called when the user opens the call log, so the next
+     * missed-call notification only contains calls that arrived after that point instead of
+     * re-counting the whole unread history.
+     */
+    fun markMissedCallsRead(contentResolver: ContentResolver): Int = try {
+        val values = ContentValues().apply {
+            put(Calls.NEW, 0)
+            put(Calls.IS_READ, 1)
+        }
+        contentResolver.update(
+            Calls.CONTENT_URI,
+            values,
+            "${Calls.NEW} = 1 AND ${Calls.TYPE} = ?",
+            arrayOf(Calls.MISSED_TYPE.toString())
+        )
+    } catch (_: SecurityException) {
+        0
+    } catch (_: RuntimeException) {
+        0
     }
 }
