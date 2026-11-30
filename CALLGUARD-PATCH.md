@@ -22,9 +22,10 @@
 | `feature/inCall/src/main/res/values{,-zh}/strings.xml` | 修改 | 按钮 / 未接汇总 / 失败 / 来源 / 相对时间文案 |
 | `res/layout/notification_call_custom.xml` | **新增** | 折叠 / 横幅布局（48dp）：两行文字 + 48dp 红绿圆按钮 |
 | `res/layout/notification_call_custom_large.xml` | **新增** | 展开态布局（52dp 按钮 + 6dp 上下 padding），避免展开后过空 |
-| `data/calls/.../CallsData.kt` | 修改 | 新增 `markMissedCallsRead()`，打开通话记录时把未接标记已读 |
-| `feature/calls/.../CallsViewModel.kt` / `CallsScreen.kt` | 修改 | `ON_START` 标未接已读并清掉未接通知 |
-| `core/common/.../MissedCallNotificationState.kt` | **新增** | 未接通知共享 ID/tag 与取消逻辑，供 inCall 和 calls 两个模块使用 |
+| `data/calls/.../CallsData.kt` | 修改 | 新增 `markMissedCallsRead()` / `markBlockedCallsRead()`，打开通话记录时把两类记录标记已读 |
+| `feature/calls/.../CallsViewModel.kt` / `CallsScreen.kt` | 修改 | 打开 / 切到 Recents 时标未接和拦截已读，并清掉两组通知 |
+| `feature/inCall/.../service/BlockedCallNotifications.kt` | **新增** | 独立的静默拦截通知栈：summary + 每通 child + 稳定 tag |
+| `core/common/.../CallLogNotificationState.kt` | **新增** | 未接 / 拦截通知共享 ID、tag 与取消逻辑，供 inCall 和 calls 两个模块使用 |
 | `res/drawable/ic_call_answer.xml`</br>`ic_call_decline.xml`</br>`bg_call_answer.xml`</br>`bg_call_decline.xml` | **新增** | 接听/挂断图标（挂断为电话图标转 135°）与圆形按钮背景 |
 
 没有改动：`InCallServiceImpl`、`OngoingCall`、`CallContactResolver`、任何 Hilt 绑定、任何 Gradle 配置。
@@ -236,9 +237,9 @@ ${Calls.TYPE} != ${Calls.BLOCKED_TYPE}
 未接通知现在按 AOSP Dialer 的方式工作：
 
 - `CallLog` 里 `NEW=1 / TYPE=MISSED / IS_READ!=1` 是唯一数据源
-- 只统计 `BLOCK_REASON` 为空或 0 的记录：`BLOCKED_TYPE` 和任何带拦截原因的记录都不会进入未接通知
+- 只统计 `BLOCK_REASON` 为空或 0 的记录：`BLOCKED_TYPE` 和任何带拦截原因的记录都不会进入未接通知，而是进入独立的拦截通知栈
 - CallLog 查询成功但没有真未接时，不再使用 Telecom 的 fallback 计数；fallback 只在 CallLog 查询失败时使用，避免被拦截电话变成“未接”
-- 打开或切到通话记录页时，把 `NEW=1` 的未接标记为已读并清空通知，下一次只统计之后的新未接
+- 打开或切到通话记录页时，把 `NEW=1` 的未接和拦截都标记为已读并清空两组通知，下一次只统计之后的新记录
 - 固定 `NOTIFICATION_ID = 1002`
 - 汇总通知用固定 tag，每通未接用 `CallLog._ID` 做稳定 tag
 - group summary + 每通 child
@@ -248,6 +249,18 @@ ${Calls.TYPE} != ${Calls.BLOCKED_TYPE}
 - 进程被杀后 Telecom receiver 重新查询 CallLog 并覆盖原 tag，已实际验证不会重复
 
 > 这也消除了之前“事件路径 + receiver 兜底”在服务解绑瞬间可能各发一条的竞态。
+
+### 拦截通知：独立静默组
+
+之前拦截记录完全不进通知；现在它们使用和未接相同的数据逻辑，但单独成组：
+
+- 数据源：`NEW=1 / IS_READ!=1` 且 `TYPE=BLOCKED_TYPE` 或 `BLOCK_REASON != 0`
+- 只处理 APK 安装/更新时间之后的记录；升级后不会把历史 blocked 记录一次性弹成一大组
+- 独立通知 channel `blocked_calls`，`IMPORTANCE_LOW` + 静音，不弹 heads-up、不响铃
+- 固定 `NOTIFICATION_ID = 1003`；summary tag `blocked-calls-summary`，每通 `blocked-call-<CallLog._ID>`
+- summary 显示“已拦截来电 / N 通来电已拦截”，child 显示号码、联系人（如果有）和拦截原因
+- 打开 / 切到 Recents，或者划掉拦截通知，都会把对应 `NEW/IS_READ` 标记已读
+- 和未接一样，由 Telecom 的 missed 广播或 InCallService 事件触发同一个 `refresh()` 重建；重复触发只覆盖同一 tag
 
 ## 横幅显示标签：用 RemoteViews 自定义
 

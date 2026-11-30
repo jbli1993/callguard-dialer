@@ -8,7 +8,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.alenajam.opendialer.core.common.CommonUtils
 import dev.alenajam.opendialer.core.common.ContactsHelper
-import dev.alenajam.opendialer.core.common.MissedCallNotificationState
+import dev.alenajam.opendialer.core.common.CallLogNotificationState
 import dev.alenajam.opendialer.core.common.PermissionUtils
 import dev.alenajam.opendialer.core.common.functional.getOrElse
 import dev.alenajam.opendialer.core.common.telecom.CallAccount
@@ -105,15 +105,16 @@ class CallsViewModel
     }
 
     /**
-     * Opening the call log acknowledges the current missed calls. Clearing the NEW/IS_READ
-     * flags keeps the next missed-call notification from re-counting the whole history.
+     * Opening the call log acknowledges the current missed and blocked calls. Clearing the
+     * NEW/IS_READ flags keeps the next notification from re-counting the whole history.
      */
-    fun markMissedCallsRead() {
+    fun markCallLogNotificationsRead() {
         if (!hasRuntimePermission.value) return
         if (markReadJob?.isActive == true) return
         markReadJob = viewModelScope.launch(Dispatchers.IO) {
             CallsData.markMissedCallsRead(app.contentResolver)
-            MissedCallNotificationState.cancelAll(app)
+            CallsData.markBlockedCallsRead(app.contentResolver)
+            CallLogNotificationState.cancelAll(app)
         }
     }
 

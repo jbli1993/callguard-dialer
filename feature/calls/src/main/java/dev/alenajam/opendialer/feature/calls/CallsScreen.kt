@@ -197,11 +197,11 @@ fun CallsScreen(
         // The Calls tab can be selected while the activity is already RESUMED, in which
         // case LifecycleEventEffect(ON_START) will not fire again. Acknowledge missed calls
         // whenever this screen enters composition as well.
-        viewModel.markMissedCallsRead()
+        viewModel.markCallLogNotificationsRead()
     }
     LifecycleEventEffect(Lifecycle.Event.ON_START) {
         viewModel.startCache()
-        viewModel.markMissedCallsRead()
+        viewModel.markCallLogNotificationsRead()
     }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
         viewModel.stopCache()

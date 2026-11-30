@@ -10,12 +10,20 @@
     <string name="channel_ongoing_calls" comment="Android notification-channel name for active-call notifications.">Ongoing Calls</string>
     <string name="channel_outgoing_calls" comment="Android notification-channel name for outgoing-call notifications.">Outgoing Calls</string>
     <string name="channel_missed_calls" comment="Android notification-channel name for missed-call notifications.">Missed Calls</string>
+    <string name="channel_blocked_calls" comment="Android notification-channel name for blocked-call notifications.">Blocked Calls</string>
     <string name="notification_incoming_call_title" comment="Incoming-call notification title. %1$s is the caller name or phone number.">Incoming call: %1$s</string>
     <string name="notification_ongoing_call_title" comment="Active-call notification title. %1$s is the caller name or phone number.">Ongoing call: %1$s</string>
     <string name="notification_outgoing_call_title" comment="Outgoing-call notification title. %1$s is the contact name or phone number.">Calling: %1$s</string>
     <string name="notification_missed_call_title" comment="Missed-call notification title. %1$s is the caller name or phone number.">Missed call from %1$s</string>
     <string name="notification_missed_calls_title" comment="Group summary title for multiple missed calls.">Missed calls</string>
     <string name="notification_missed_calls_count" comment="Missed-call notification subtext. %1$d is the number of missed calls.">%1$d missed calls</string>
+    <string name="notification_blocked_call_title" comment="Blocked-call notification title. %1$s is the caller name or phone number.">Blocked call from %1$s</string>
+    <string name="notification_blocked_calls_title" comment="Group summary title for multiple blocked calls.">Blocked calls</string>
+    <string name="notification_blocked_calls_count" comment="Blocked-call notification subtext. %1$d is the number of blocked calls.">%1$d blocked calls</string>
+    <string name="notification_blocked_reason_number" comment="Block reason: the caller number is on a block list.">Blocked number</string>
+    <string name="notification_blocked_reason_screening" comment="Block reason: a call-screening service rejected the call.">Blocked by call screening</string>
+    <string name="notification_blocked_reason_system" comment="Block reason: the system block list rejected the call.">Blocked by system</string>
+    <string name="notification_blocked_reason_generic" comment="Generic block reason when the platform does not provide a known one.">Blocked</string>
     <string name="notification_call_back" comment="Notification action that calls back a missed caller.">Call back</string>
     <string name="notification_message" comment="Notification action that starts a text message to the caller.">Message</string>
     <string name="action_answer" comment="Incoming-call button that answers the call.">Answer</string>

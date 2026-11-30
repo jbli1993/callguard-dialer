@@ -28,7 +28,6 @@ import androidx.annotation.LayoutRes
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.alenajam.opendialer.core.common.CallGuardLabelClient
-import dev.alenajam.opendialer.core.common.MissedCallNotificationState
 import dev.alenajam.opendialer.core.common.ui.contactAvatarColors
 import dev.alenajam.opendialer.core.common.ui.contactAvatarColorKey
 import dev.alenajam.opendialer.feature.inCall.R
@@ -52,8 +51,8 @@ class CallNotificationManager @Inject constructor(
         private const val CHANNEL_ID_ONGOING_CALLS = "com.callguard.dialer.notification_channel.ongoing_calls"
         private const val CHANNEL_ID_OUTGOING_CALLS = "com.callguard.dialer.notification_channel.outgoing_calls"
         internal const val CHANNEL_ID_MISSED_CALLS = "com.callguard.dialer.notification_channel.missed_calls"
+        internal const val CHANNEL_ID_BLOCKED_CALLS = "com.callguard.dialer.notification_channel.blocked_calls"
         private const val NOTIFICATION_ID_CALL = 1
-        internal const val MISSED_CALL_NOTIFICATION_ID = MissedCallNotificationState.NOTIFICATION_ID
         private const val INTENT_ACTION_CALL_BUTTON_CLICK_ACCEPT = "com.callguard.dialer.CALL_ACCEPT"
         private const val INTENT_ACTION_CALL_BUTTON_CLICK_DECLINE = "com.callguard.dialer.CALL_DECLINE"
         private const val ACTION_SHOW_MISSED_CALLS_NOTIFICATION =
@@ -137,7 +136,8 @@ class CallNotificationManager @Inject constructor(
                 NotificationChannel(CHANNEL_ID_INCOMING_CALLS, context.getString(R.string.channel_incoming_calls), NotificationManager.IMPORTANCE_HIGH),
                 NotificationChannel(CHANNEL_ID_ONGOING_CALLS, context.getString(R.string.channel_ongoing_calls), NotificationManager.IMPORTANCE_DEFAULT),
                 NotificationChannel(CHANNEL_ID_OUTGOING_CALLS, context.getString(R.string.channel_outgoing_calls), NotificationManager.IMPORTANCE_DEFAULT),
-                NotificationChannel(CHANNEL_ID_MISSED_CALLS, context.getString(R.string.channel_missed_calls), NotificationManager.IMPORTANCE_DEFAULT)
+                NotificationChannel(CHANNEL_ID_MISSED_CALLS, context.getString(R.string.channel_missed_calls), NotificationManager.IMPORTANCE_DEFAULT),
+                NotificationChannel(CHANNEL_ID_BLOCKED_CALLS, context.getString(R.string.channel_blocked_calls), NotificationManager.IMPORTANCE_LOW)
             )
             channels
                 .filter { it.id != CHANNEL_ID_MISSED_CALLS }
@@ -403,6 +403,7 @@ class CallNotificationManager @Inject constructor(
                 fallbackName = call.callerName,
                 fallbackNumber = call.callerNumber
             )
+            BlockedCallNotifications.refresh(context)
         }
     }
 
@@ -421,6 +422,7 @@ class CallNotificationManager @Inject constructor(
             fallbackNumber = number,
             fallbackCount = count
         )
+        BlockedCallNotifications.refresh(context)
     }
     private fun createCallerIcon(call: OngoingCall): Icon {
         call.callerImageUri?.takeIf { it.isNotBlank() }?.let { uri ->

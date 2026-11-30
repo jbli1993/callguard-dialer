@@ -157,4 +157,26 @@ object CallsData {
     } catch (_: RuntimeException) {
         0
     }
+
+    /**
+     * Mark new blocked calls as read. Blocked rows are usually BLOCKED_TYPE, but some ROMs
+     * keep MISSED/REJECTED and set BLOCK_REASON instead, so match both shapes.
+     */
+    fun markBlockedCallsRead(contentResolver: ContentResolver): Int = try {
+        val values = ContentValues().apply {
+            put(Calls.NEW, 0)
+            put(Calls.IS_READ, 1)
+        }
+        contentResolver.update(
+            Calls.CONTENT_URI,
+            values,
+            "${Calls.NEW} = 1 AND (" +
+                "${Calls.TYPE} = ? OR (${Calls.BLOCK_REASON} IS NOT NULL AND ${Calls.BLOCK_REASON} != 0))",
+            arrayOf(Calls.BLOCKED_TYPE.toString())
+        )
+    } catch (_: SecurityException) {
+        0
+    } catch (_: RuntimeException) {
+        0
+    }
 }

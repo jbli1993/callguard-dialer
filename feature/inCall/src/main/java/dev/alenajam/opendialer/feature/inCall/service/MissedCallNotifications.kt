@@ -14,7 +14,7 @@ import android.provider.CallLog.Calls
 import android.telecom.PhoneAccount
 import android.telecom.PhoneAccountHandle
 import android.telecom.TelecomManager
-import dev.alenajam.opendialer.core.common.MissedCallNotificationState
+import dev.alenajam.opendialer.core.common.CallLogNotificationState
 import dev.alenajam.opendialer.feature.inCall.R
 
 /**
@@ -27,13 +27,13 @@ import dev.alenajam.opendialer.feature.inCall.R
 object MissedCallNotifications {
 
     private const val GROUP_KEY = "com.callguard.dialer.MISSED_CALLS"
-    private const val SUMMARY_TAG = MissedCallNotificationState.SUMMARY_TAG
-    private const val CHILD_TAG_PREFIX = MissedCallNotificationState.CHILD_TAG_PREFIX
+    private const val SUMMARY_TAG = CallLogNotificationState.MISSED_SUMMARY_TAG
+    private const val CHILD_TAG_PREFIX = CallLogNotificationState.MISSED_CHILD_TAG_PREFIX
 
     const val ACTION_DISMISS = "com.callguard.dialer.MISSED_CALL_DISMISS"
     const val EXTRA_CALL_ID = "com.callguard.dialer.extra.CALL_ID"
 
-    private const val NOTIFICATION_ID = MissedCallNotificationState.NOTIFICATION_ID
+    private const val NOTIFICATION_ID = CallLogNotificationState.MISSED_NOTIFICATION_ID
     private const val CHANNEL_ID = CallNotificationManager.CHANNEL_ID_MISSED_CALLS
 
     private data class MissedCall(
@@ -119,7 +119,7 @@ object MissedCallNotifications {
     @Synchronized
     fun clear(context: Context) {
         markAllMissedCallsRead(context)
-        MissedCallNotificationState.cancelAll(context)
+        CallLogNotificationState.cancelMissed(context)
     }
 
     /** Dismiss one missed call (id < 0 means all). */
@@ -143,6 +143,8 @@ object MissedCallNotifications {
         if (!hasOtherChildren) {
             cancel(nm, SUMMARY_TAG, NOTIFICATION_ID)
         }
+        // Rebuild the summary/children so the remaining count is immediately correct.
+        refresh(context)
     }
 
     private fun queryNewMissedCalls(context: Context): List<MissedCall>? {
@@ -193,7 +195,7 @@ object MissedCallNotifications {
         }
     }
 
-    private fun isSelfManaged(
+    internal fun isSelfManaged(
         context: Context,
         componentName: String?,
         accountId: String?
