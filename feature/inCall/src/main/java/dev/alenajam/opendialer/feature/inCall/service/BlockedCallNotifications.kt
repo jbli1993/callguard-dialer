@@ -29,6 +29,8 @@ object BlockedCallNotifications {
 
     private const val NOTIFICATION_ID = CallLogNotificationState.BLOCKED_NOTIFICATION_ID
     private const val CHANNEL_ID = CallNotificationManager.CHANNEL_ID_BLOCKED_CALLS
+    private const val PREFS_NAME = "blocked_call_notifications"
+    private const val KEY_SINCE = "since"
 
     private data class BlockedCall(
         val id: Long,
@@ -108,13 +110,11 @@ object BlockedCallNotifications {
             Calls.PHONE_ACCOUNT_COMPONENT_NAME,
             Calls.PHONE_ACCOUNT_ID
         )
-        // BLOCKED_TYPE covers calls rejected by the platform block list. Some ROMs log a
-        // screened/blocked call as MISSED/REJECTED with BLOCK_REASON set instead.
-        //
-        // Only consider calls that arrived after this APK was installed/updated. Older
+        // Only consider calls that arrived after this feature first initialized. Older
         // blocked rows were never marked read (the dialer had no blocked notification
         // before), so without this watermark the first refresh would surface the whole
-        // blocked history as one huge unread stack.
+        // blocked history as one huge unread stack. The watermark is persisted so app
+        // updates do not drop unread blocked calls from the previous version.
         val selection = "${Calls.NEW} = 1 AND ${Calls.IS_READ} IS NOT 1 AND " +
             "${Calls.DATE} > ? AND (" +
             "${Calls.TYPE} = ? OR (${Calls.BLOCK_REASON} IS NOT NULL AND ${Calls.BLOCK_REASON} != 0))"
@@ -123,7 +123,7 @@ object BlockedCallNotifications {
                 Calls.CONTENT_URI,
                 projection,
                 selection,
-                arrayOf(appUpdatedAt(context).toString(), Calls.BLOCKED_TYPE.toString()),
+                arrayOf(blockedSince(context).toString(), Calls.BLOCKED_TYPE.toString()),
                 Calls.DEFAULT_SORT_ORDER
             )?.use { cursor ->
                 val idIndex = cursor.getColumnIndexOrThrow(Calls._ID)
@@ -228,6 +228,20 @@ object BlockedCallNotifications {
         info.lastUpdateTime.takeIf { it > 0 } ?: info.firstInstallTime
     } catch (_: Exception) {
         0L
+    }
+
+    /**
+     * First-seen watermark. Initialized to the install/update time the first time this
+     * feature runs, then persisted so later refreshes and app updates keep unread blocked
+     * calls from the version that introduced them.
+     */
+    private fun blockedSince(context: Context): Long {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val existing = prefs.getLong(KEY_SINCE, 0L)
+        if (existing > 0L) return existing
+        val initial = appUpdatedAt(context).takeIf { it > 0L } ?: System.currentTimeMillis()
+        prefs.edit().putLong(KEY_SINCE, initial).apply()
+        return initial
     }
 
     private fun openDialerPendingIntent(context: Context, requestCode: Int): PendingIntent {

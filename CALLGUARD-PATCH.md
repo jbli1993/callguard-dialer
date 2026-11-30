@@ -255,7 +255,7 @@ ${Calls.TYPE} != ${Calls.BLOCKED_TYPE}
 之前拦截记录完全不进通知；现在它们使用和未接相同的数据逻辑，但单独成组：
 
 - 数据源：`NEW=1 / IS_READ!=1` 且 `TYPE=BLOCKED_TYPE` 或 `BLOCK_REASON != 0`
-- 只处理 APK 安装/更新时间之后的记录；升级后不会把历史 blocked 记录一次性弹成一大组
+- 首次启用时以安装/更新时间作为持久化水位；升级后不会把功能上线前的历史 blocked 记录一次性弹成一大组
 - 独立通知 channel `blocked_calls`，`IMPORTANCE_LOW` + 静音，不弹 heads-up、不响铃
 - 固定 `NOTIFICATION_ID = 1003`；summary tag `blocked-calls-summary`，每通 `blocked-call-<CallLog._ID>`
 - summary 显示“已拦截来电 / N 通来电已拦截”，child 显示号码、联系人（如果有）和拦截原因
