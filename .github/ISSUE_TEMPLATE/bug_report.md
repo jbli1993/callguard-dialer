@@ -1,41 +1,33 @@
 ---
-name: Bug report
-about: Create a report to help us improve
+name: Bug 报告
+about: 创建报告，帮助我们定位和修复问题
 title: ''
 labels: ''
 assignees: ''
 
 ---
 
-**Describe the bug**
-A clear and concise description of what the bug is.
+**问题描述**
+请清楚、简洁地描述出现了什么问题。
 
-**To Reproduce**
-Steps to reproduce the behavior:
+**复现步骤**
+1. 打开 '...'
+2. 点击 '....'
+3. 滚动到 '....'
+4. 看到错误
 
-1. Go to '...'
-2. Click on '....'
-3. Scroll down to '....'
-4. See error
+**预期结果**
+请描述你期望发生什么。
 
-**Expected behavior**
-A clear and concise description of what you expected to happen.
+**截图或录屏**
+如果方便，请附上截图或录屏。
 
-**Screenshots**
-If applicable, add screenshots to help explain your problem.
+**设备信息**
+- 设备型号：[例如 OnePlus 15]
+- ROM / Android 版本：[例如 LineageOS 24 / Android 17]
+- Guard Dialer 版本：[例如 0.4.0]
+- 是否默认拨号盘：[是/否]
+- 是否安装 CallGuard：[是/否]
 
-**Desktop (please complete the following information):**
-
-- OS: [e.g. iOS]
-- Browser [e.g. chrome, safari]
-- Version [e.g. 22]
-
-**Smartphone (please complete the following information):**
-
-- Device: [e.g. iPhone6]
-- OS: [e.g. iOS8.1]
-- Browser [e.g. stock browser, safari]
-- Version [e.g. 22]
-
-**Additional context**
-Add any other context about the problem here.
+**补充信息**
+请补充其他有助于定位问题的上下文，例如 `logcat`、`dumpsys notification`、是否在锁屏/后台/蓝牙场景下出现。

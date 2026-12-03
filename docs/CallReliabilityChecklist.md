@@ -1,57 +1,43 @@
-# Call reliability checklist
+# 通话可靠性检查清单
 
-Run this checklist before a release that changes calling, notifications, permissions, or the
-default-dialer flow. Use a physical device where possible; Bluetooth and lock-screen behavior are
-not representative on every emulator image.
+在发布涉及通话、通知、权限或默认拨号盘流程的版本前执行本清单。尽量使用真机；蓝牙、锁屏和通知栏行为在不同模拟器镜像上并不完全一致。
 
-## Default dialer and permissions
+## 默认拨号盘与权限
 
-- Set OpenDialer as the default phone app, restart it, and verify that the recents, contacts, and
-  dialpad screens are available.
-- Decline each runtime permission once. Open the corresponding feature again and verify that the
-  app explains the missing capability without crashing.
-- Revoke Contacts, Call Log, Phone, and Notifications permissions individually in Android Settings
-  while the app is backgrounded. Return to the app and verify that it refreshes its state.
-- Remove OpenDialer as the default dialer, return to the app, then set it as default again.
+- 将 Guard Dialer 设为默认电话应用，重启后确认 Recents、Contacts 和拨号盘页面正常。
+- 分别拒绝一次运行时权限，再次进入对应功能，确认应用会解释缺少的能力且不会崩溃。
+- 应用在后台时，在系统设置中分别撤销联系人、通话记录、电话和通知权限，回到应用确认状态会刷新。
+- 取消 Guard Dialer 的默认拨号盘角色，再重新设回，确认通话和通知仍然正常。
 
-## Incoming and outgoing calls
+## 来电与去电
 
-- Receive a call while the device is unlocked, locked, and while OpenDialer is backgrounded.
-- Answer, decline, and allow a call to time out. Verify that an unanswered call creates exactly one
-  missed-call notification with working Call back, Message, and app-open actions.
-- Start an outgoing call from the dialpad, a contact, a favorite, and call history.
-- While a call is active, background OpenDialer, rotate the device, and recreate the activity from
-  the system recents screen. Verify that the in-call controls retain the real telecom state.
+- 在解锁、锁屏和应用处于后台时分别接听来电。
+- 接听、拒接、等待超时各测试一次；未接来电应只产生一组未接通知，回拨、短信和打开应用操作可用。
+- 从拨号盘、联系人、收藏和通话记录分别发起去电。
+- 通话中把应用切到后台、旋转屏幕、从系统最近任务恢复，确认通话控制仍反映真实 Telecom 状态。
 
-## Audio and multi-call behavior
+## 音频与多路通话
 
-- Switch between earpiece, speaker, wired headset, and Bluetooth when the device supports them.
-- Use headset hardware controls to answer and hang up.
-- Hold and resume a call. Start or receive a second call, then verify swap, merge, and split where
-  the carrier supports those capabilities.
-- Verify that ending one call leaves another active or held call usable and visible.
+- 在设备支持时切换听筒、扬声器、有线耳机和蓝牙。
+- 使用耳机硬件按键接听和挂断。
+- 保持/恢复通话；发起或接听第二通电话，在运营商支持时验证切换、合并和拆分。
+- 结束其中一通后，另一通保持可用且界面状态正确。
 
-## Notifications and cleanup
+## 通知与清理
 
-- Verify that an ongoing-call notification is removed once the final call ends.
-- Tap each missed-call notification action after the app has been force-stopped and reopened.
-- Verify that an incoming call rejected from OpenDialer does not create a missed-call notification.
-- While ringing and during an active call, `dumpsys notification` should show only
-  `com.callguard.dialer` id `1`; there should be no `com.android.server.telecom` call notification.
-- After a missed call, there should be only `com.callguard.dialer` missed notification(s), never a
-  `TelecomMissedCalls` notification from `com.android.server.telecom`.
-- A missed-call stack must use id `1002` with tag `missed-calls-summary` plus one
-  `missed-call-<CallLog._ID>` child per missed call; no random-id or untagged `1002` leftovers.
-- Clear missed calls (a `SHOW_MISSED_CALLS_NOTIFICATION` broadcast with count `0`) and verify that
-  the whole group is removed and every new missed call is marked `NEW=0 / IS_READ=1`.
-- Dismiss one child and verify only that CallLog row is marked read; dismissing the last child also
-  removes the summary.
-- Kill the app process after a missed notification appears, then deliver the same Telecom
-  `SHOW_MISSED_CALLS_NOTIFICATION` again. The receiver must rebuild the same tags, not add a second
-  summary or child.
-- Verify that a self-managed VoIP missed call does not produce a missed notification from this app.
-- While another app is the default dialer, verify that this app posts no call or missed-call
-  notification; the default dialer/Telecom owns them.
-- For any self-managed VoIP call, verify that this app posts no call notification: without a
-  conflict the VoIP app owns the UI; with another unholdable call Telecom's system notification is
-  the only incoming-call notification.
+- 最后一通电话结束后，通话中通知必须消失。
+- 应用被强制停止再打开后，未接通知的回拨、短信和打开应用操作仍然可用。
+- 从 Guard Dialer 内拒接的来电不应产生未接通知。
+- 响铃和通话中，`dumpsys notification` 应只出现 `com.callguard.dialer` 的 id `1`，不应有 `com.android.server.telecom` 的通话通知。
+- 未接发生后只应有本应用的未接通知，不应出现 `com.android.server.telecom` 的 `TelecomMissedCalls`。
+- 未接通知栈必须使用 id `1002`、summary tag `missed-calls-summary`，每通未接使用 `missed-call-<CallLog._ID>`；不应残留随机 id 或未加 tag 的 `1002`。
+- 发送 `SHOW_MISSED_CALLS_NOTIFICATION` 且 count 为 `0`，确认整组未接通知消失，并且对应记录变为 `NEW=0 / IS_READ=1`。
+- 单独划掉一条未接 child，只应把该 CallLog 记录标为已读，并把 summary 数量减一；最后一条划掉后 summary 也应消失。
+- 未接通知出现后杀掉应用进程，再发送同一通 Telecom 未接广播；receiver 应沿用原来的 tag，不得新增第二个 summary 或 child。
+- 被拦截来电必须进入独立的拦截通知组，id 为 `1003`，tag 为 `blocked-calls-summary` / `blocked-call-<CallLog._ID>`；不得计入未接数量。
+- 拦截通知应走静默 channel，不响铃、不弹 heads-up；summary 数量应等于未读拦截记录数。
+- 单独划掉一条拦截 child，summary 数量应立即减一；最后一条划掉后整组消失，CallLog 记录变为已读。
+- 打开或切到 Recents 后，未接和拦截两组通知都应清空，相关 CallLog 记录变为已读。
+- 功能上线/升级后首次触发时，不应把功能上线前的历史拦截记录一次性弹出。
+- self-managed VoIP 的未接和拦截通知都不得由本应用发出。
+- 当另一个应用是默认拨号盘时，本应用不得发出任何通话、未接或拦截通知，由默认拨号盘/Telecom 负责。

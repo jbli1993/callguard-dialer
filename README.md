@@ -1,16 +1,31 @@
 # Guard Dialer
 
-**Guard Dialer** is a CallGuard-oriented fork of [OpenDialer](https://github.com/oxcened/opendialer), intended to replace the default Android phone app on LineageOS/Android 13+.
+Guard Dialer 是面向中国大陆使用场景的 Android 拨号盘，作为 [CallGuard](https://github.com/jbli1993/callguard) 的配套应用维护。项目基于 [OpenDialer](https://github.com/oxcened/opendialer) `v0.3.4` 分支，保留上游的 Apache-2.0 许可与归属。
 
-- applicationId: `com.callguard.dialer`
-- displays CallGuard's offline region/carrier labels and online spam marks in the in-call UI and notification banner
-- owns only Telecom-managed call notifications; self-managed VoIP calls stay with their app or Telecom
-- grouped missed-call notifications sourced from `CallLog` (summary + per-call children)
-- hides the Voicemail tab when the carrier exposes no visual-voicemail service
-- no Firebase/Crashlytics telemetry in this fork
-- Apache-2.0, with upstream attribution in [NOTICE](NOTICE)
+- `applicationId`：`com.callguard.dialer`
+- 主要验证环境：OnePlus 15 / LineageOS 24（Android 17）
+- 上游基础版本：OpenDialer `v0.3.4`
+- 当前开发版本：`0.4.0`（versionCode `400000`）
 
-Build with JDK 25 for Gradle and a JDK 21 toolchain for the Android modules, as described in the upstream build section below:
+## 主要特性
+
+- 在通话界面和来电横幅中显示 CallGuard 的离线归属地/运营商标签与在线骚扰标记
+- 只接管 Telecom managed 通话通知；self-managed VoIP 通话通知只归 VoIP 应用或 Telecom，避免同一通电话出现双通知
+- 未接来电通知以 `CallLog` 为唯一数据源，按“汇总 + 每通 child”的方式展示；重复刷新不会生成重复通知
+- 被拦截来电使用独立的静默通知组，不混入未接数量；支持汇总数量、每通记录和已读状态
+- 运营商没有可视语音信箱服务时隐藏 Voicemail 标签页，并重新调整底部导航
+- 不启用 Firebase / Crashlytics 遥测
+- 使用独立的 release keystore 签名
+
+## 适用环境
+
+Guard Dialer 需要被设为默认拨号盘，才能正常接听、拨打电话并接管通话通知。
+
+项目主要面向 LineageOS / Android 13 及以上版本；`minSdk` 为 24。中国大陆的 CMCC/Unicom 目前普遍没有可视语音信箱，因此 Voicemail 标签页在真机上通常会被隐藏。
+
+## 构建
+
+Gradle 使用 JDK 25，Android 模块使用 JDK 21 toolchain。
 
 ```powershell
 $env:JAVA_HOME = 'C:\path\to\jdk-25'
@@ -18,115 +33,41 @@ $env:GRADLE_USER_HOME = 'D:\code\opendialer\.gradle-home'
 .\gradlew.bat :app:assembleDebug "-Dorg.gradle.java.installations.paths=C:\path\to\jdk-21"
 ```
 
-The fork-specific changes are documented in [CALLGUARD-PATCH.md](CALLGUARD-PATCH.md). The base upstream release is **v0.3.4**.
+在 Android Studio 中，将 Gradle JDK 设为 25，并确保 JDK 21 路径通过 `org.gradle.java.installations.paths` 传入。
 
-For a signed release, set `ANDROID_KEYSTORE_PATH`, `ANDROID_KEY_ALIAS`,
-`ANDROID_KEYSTORE_PASSWORD` and `ANDROID_KEY_PASSWORD`, then run
-`:app:assembleRelease`. The maintainer key is `guarddialer.keystore`; its password
-is kept in Windows Credential Manager under `GuardDialer/Keystore` and is not
-committed. Release certificate SHA-256:
+## 签名 Release
+
+Release 构建需要以下环境变量：
+
+```powershell
+$env:ANDROID_KEYSTORE_PATH = 'D:\code\opendialer\guarddialer.keystore'
+$env:ANDROID_KEY_ALIAS = 'guarddialer'
+$env:ANDROID_KEYSTORE_PASSWORD = '<keystore password>'
+$env:ANDROID_KEY_PASSWORD = '<key password>'
+.\gradlew.bat :app:assembleRelease
+```
+
+维护者的 keystore 文件为 `guarddialer.keystore`，密码存放在 Windows 凭据管理器 `GuardDialer/Keystore` 中，不提交到仓库。Release 证书 SHA-256：
 
 ```text
 f87d733226a69b85a82bbb7ac2aaf985ad63aa8fd78018bf1d0f2fc1724e2059
 ```
 
----
-# Upstream OpenDialer
+## 文档
 
-[![Android CI](https://github.com/oxcened/opendialer/actions/workflows/android.yml/badge.svg?branch=main)](https://github.com/oxcened/opendialer/actions/workflows/android.yml)
-[![Latest release](https://img.shields.io/github/v/release/oxcened/opendialer?display_name=tag&sort=semver)](https://github.com/oxcened/opendialer/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/oxcened/opendialer/total)](https://github.com/oxcened/opendialer/releases)
-[![License](https://img.shields.io/github/license/oxcened/opendialer)](./LICENSE)
-[![Android API](https://img.shields.io/badge/Android_API-24%2B-3DDC84?logo=android&logoColor=white)](https://developer.android.com/about/versions/nougat)
-[![Discord](https://img.shields.io/badge/Discord-Join_community-5865F2?logo=discord&logoColor=white)](https://discord.gg/hKXzFFMTFN)
-[![Crowdin](https://badges.crowdin.net/opendialer/localized.svg)](https://crowdin.com/project/opendialer)
-[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](./CONTRIBUTING.md)
-[![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-%23FE5196?logo=conventionalcommits&logoColor=white)](https://conventionalcommits.org)
+- [CALLGUARD-PATCH.md](CALLGUARD-PATCH.md)：本 fork 的改动、通知归属、未接/拦截通知设计与调试记录
+- [CONTRIBUTING.md](CONTRIBUTING.md)：参与贡献的方式
+- [docs/CallReliabilityChecklist.md](docs/CallReliabilityChecklist.md)：发版前的通话与通知检查清单
+- [docs/releases.md](docs/releases.md)：版本号、签名和 GitHub Release 流程
+- [NOTICE](NOTICE)：上游归属与修改说明
+- [README.en.md](README.en.md)：英文简介
 
-OpenDialer is an open-source Android phone app that provides a clean, modern calling experience. Manage contacts and recent calls, place and receive calls, and use an in-call interface built for everyday use.
+## 上游与许可
 
-OpenDialer must be selected as the device's default phone app to make and receive calls.
+本项目是 OpenDialer 的修改版分支，不是 OpenDialer 官方项目。OpenDialer 及其贡献者不对本 fork 负责。
 
-[Join our community on Discord](https://discord.gg/hKXzFFMTFN)
+代码以 [Apache License 2.0](LICENSE) 发布；上游版权与修改说明见 [NOTICE](NOTICE)。
 
-**Table of Contents**
+## English
 
-- [Features](#features)
-- [Screenshots](#screenshots)
-- [Build and Run](#build-and-run)
-- [Tech Stack](#tech-stack)
-- [Modularization](#modularization)
-- [Roadmap](#roadmap)
-- [Releases](#releases)
-- [Contributing](#contributing)
-- [License](#license)
-
-## Features
-
-- Recents call log
-- Contacts list
-- Dial a number to call/message/add to contacts
-- In-Call interface
-- Call conferences
-- Hang up with customized quick answers
-
-## Screenshots
-
-| Recents | Contacts |
-| :---: | :---: |
-| ![Recents](docs/screenshots/recents.png) | ![Contacts](docs/screenshots/contacts.png) |
-| **Dialpad** | **In-Call** |
-| ![Dialpad](docs/screenshots/dialpad.png) | ![In-Call](docs/screenshots/call.png) |
-
-## Build and Run
-
-**OpenDialer** uses the Gradle build system and can be imported directly into Android Studio (make
-sure you are using the latest stable version
-available [here](https://developer.android.com/studio)).
-
-Change the run configuration to `app`.
-
-![image](docs/images/android_studio_build.png)
-
-The app contains the usual `debug` and `release` build variants which can be built and run.
-
-![image](docs/images/android_studio_build_variant.png)
-
-Once you're up and running, you can refer to the learning journeys below to get a better
-understanding of which libraries and tools are being used, the reasoning behind the approaches to
-UI, testing, architecture and more, and how all of these different pieces of the project fit
-together to create a complete app.
-
-## Tech Stack
-
-- JDK 17
-- Android API 24+
-- ViewModel and LiveData
-- Kotlin Coroutines and Flow
-- Dagger Hilt
-
-## Modularization
-
-The **OpenDialer** app has been fully modularized based on
-the [official recommendations](https://developer.android.com/topic/modularization/patterns) and you
-can find the
-description of the modularization strategy used in
-[modularization learning journey](./docs/ModularizationLearningJourney.md).
-
-## Roadmap
-
-Development progress is tracked in the [roadmap](https://github.com/users/oxcened/projects/3).
-
-## Releases
-
-Maintainers should follow the [release guide](./docs/releases.md) to publish a
-signed APK and its checksum. GitHub-generated notes on each release page are
-the project's changelog.
-
-## Contributing
-
-If you're interested in contributing, please read the [contributing docs](./CONTRIBUTING.md).
-
-## License
-
-OpenDialer is available under the [Apache 2.0 License](./LICENSE).
+A short English overview is available in [README.en.md](README.en.md).
