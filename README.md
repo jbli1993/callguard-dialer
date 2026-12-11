@@ -5,7 +5,8 @@ Guard Dialer 是面向中国大陆使用场景的 Android 拨号盘，作为 [Ca
 - `applicationId`：`com.callguard.dialer`
 - 主要验证环境：OnePlus 15 / LineageOS 24（Android 17）
 - 上游基础版本：OpenDialer `v0.3.4`
-- 当前开发版本：`0.4.0`（versionCode `400000`）
+- 当前版本：`0.4.0`（versionCode `400000`）
+- 下载：[GitHub Releases](https://github.com/jbli1993/callguard-dialer/releases)
 
 ## 主要特性
 
@@ -16,6 +17,12 @@ Guard Dialer 是面向中国大陆使用场景的 Android 拨号盘，作为 [Ca
 - 运营商没有可视语音信箱服务时隐藏 Voicemail 标签页，并重新调整底部导航
 - 不启用 Firebase / Crashlytics 遥测
 - 使用独立的 release keystore 签名
+
+## 下载与安装
+
+从 [GitHub Releases](https://github.com/jbli1993/callguard-dialer/releases) 下载最新 APK 和 `SHA256SUMS`。安装后需要把 Guard Dialer 设为默认电话应用，并授予通话、通话记录、联系人和通知权限。
+
+升级安装时保持使用同一签名证书，否则 Android 会拒绝覆盖安装。
 
 ## 适用环境
 

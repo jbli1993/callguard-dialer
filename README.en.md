@@ -4,6 +4,8 @@
 
 The main repository documentation is in Chinese: [README.md](README.md).
 
+Latest release: [GitHub Releases](https://github.com/jbli1993/callguard-dialer/releases).
+
 ## Highlights
 
 - Displays CallGuard offline region/carrier labels and online spam marks in the in-call UI and incoming-call banner.
